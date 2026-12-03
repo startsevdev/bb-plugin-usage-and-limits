@@ -9,6 +9,7 @@ import {
   useRpc,
   type ExperimentalSidebarFooterDisclosureProps,
 } from "@get-bb/plugin-sdk/app";
+import type { QuotaCard } from "./lib/additional-usage";
 import type { ActionsReport } from "./lib/github-actions";
 import type { Report, WindowKey, rpcContract } from "./server";
 import { WINDOW_MS } from "./lib/forecast";
@@ -204,6 +205,63 @@ function tabClass(active: boolean): string {
   );
 }
 
+function AdditionalUsage({ refreshKey, primary, showEmpty }: {
+  refreshKey: number;
+  primary: Report["provider"] | null;
+  showEmpty: boolean;
+}) {
+  const rpc = useRpc<typeof rpcContract>();
+  const [cards, setCards] = useState<QuotaCard[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    let pending = false;
+    const check = async () => {
+      if (pending) return;
+      pending = true;
+      try {
+        const result = await rpc.call("additional_usage", {});
+        if (active) setCards(result);
+      } catch {
+        if (active) setCards([]);
+      } finally {
+        pending = false;
+      }
+    };
+    void check();
+    const timer = setInterval(check, REFRESH_MS);
+    return () => { active = false; clearInterval(timer); };
+  }, [rpc, refreshKey]);
+
+  if (showEmpty && cards?.length === 0) {
+    return <p className="text-2xs text-subtle-foreground">No connected usage providers</p>;
+  }
+  return cards?.filter(card => card.id !== primary).map(card => (
+    <section key={card.id} className="mt-2 border-t border-sidebar-border pt-2">
+      <div className="mb-1 flex min-w-0 items-baseline justify-between gap-2">
+        <span className="shrink-0 text-xs text-sidebar-foreground">{card.label}</span>
+        {card.detail && <span className="truncate text-2xs text-subtle-foreground" title={card.detail}>{card.detail}</span>}
+      </div>
+      {card.windows.map((window, index) => {
+        const used = Math.min(100, Math.max(0, window.usedPercent));
+        const resetAt = Date.parse(window.resetsAt ?? "");
+        return (
+          <div key={`${window.label}-${index}`} className="grid min-h-5 grid-cols-[minmax(0,1fr)_minmax(2rem,2fr)_max-content_minmax(2.25rem,max-content)] items-center gap-x-3 text-2xs">
+            <span className="truncate text-subtle-foreground" title={window.label}>{window.label}</span>
+            <Bar usedPercent={used} />
+            <span className={cn("text-right tabular-nums", textTone(used))}>{Math.round(100 - used)}%</span>
+            <span className="text-right tabular-nums text-subtle-foreground">
+              {resetAt > Date.now() ? untilReset(resetAt) : null}
+            </span>
+          </div>
+        );
+      })}
+      {card.windows.length === 0 && card.id !== "openrouter" && (
+        <p className="text-2xs text-subtle-foreground">Quota windows unavailable</p>
+      )}
+    </section>
+  ));
+}
+
 function LimitsCard({ dismiss }: ExperimentalSidebarFooterDisclosureProps) {
   const [tab, setTab] = useState<Tab>("usage");
   // The window threads are ranked over; Usage shows both windows either way.
@@ -211,6 +269,7 @@ function LimitsCard({ dismiss }: ExperimentalSidebarFooterDisclosureProps) {
   const rpc = useRpc<typeof rpcContract>();
   const [available, setAvailable] = useState<Report["provider"][] | null>(null);
   const [discoveryError, setDiscoveryError] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [choice, setChoice] = useState<Report["provider"]>("codex");
   useEffect(() => {
     let live = true;
@@ -248,7 +307,7 @@ function LimitsCard({ dismiss }: ExperimentalSidebarFooterDisclosureProps) {
         </div>
         {available && available.length > 1 && <select aria-label="Usage provider" value={provider ?? ""} className="min-w-0 bg-transparent text-xs"
           onChange={e => setChoice(e.target.value === "claude-code" ? "claude-code" : "codex")}>
-          <option value="codex">Codex</option><option value="claude-code">Claude Code</option>
+          {available.map(id => <option key={id} value={id}>{id === "claude-code" ? "Claude Code" : "Codex"}</option>)}
         </select>}
         <span className="flex-1" />
         <button
@@ -260,7 +319,7 @@ function LimitsCard({ dismiss }: ExperimentalSidebarFooterDisclosureProps) {
             "flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring disabled:cursor-default disabled:opacity-50",
             HOVER_TRANSITION,
           )}
-          onClick={refetch}
+          onClick={() => { refetch(); setRefreshKey(key => key + 1); }}
         >
           <Icon name="RotateCcw" className={cn("size-3.5", loading && "animate-spin")} />
         </button>
@@ -279,11 +338,11 @@ function LimitsCard({ dismiss }: ExperimentalSidebarFooterDisclosureProps) {
       </div>
 
       <div className="min-h-0 overflow-y-auto p-2.5">
-        {report === null ? (
+        {report === null && (available?.length !== 0 || tab === "threads") ? (
           <p className="text-2xs text-subtle-foreground">
             {discoveryError && !provider ? "Provider usage unavailable" : available?.length === 0 ? "No connected usage providers" : error === null ? "Calculating usage…" : `Couldn't calculate: ${error}`}
           </p>
-        ) : tab === "threads" ? (
+        ) : report === null ? null : tab === "threads" ? (
           <section>
             <div className="flex items-center gap-1.5">
               <div role="tablist" aria-label="Window" className="flex shrink-0 items-center gap-0.5">
@@ -400,7 +459,10 @@ function LimitsCard({ dismiss }: ExperimentalSidebarFooterDisclosureProps) {
             ) : null}
           </section>
         )}
-        {tab === "usage" ? <ActionsUsage refreshKey={report?.generatedAt ?? 0} /> : null}
+        {tab === "usage" && <>
+          <AdditionalUsage refreshKey={refreshKey} primary={provider} showEmpty={available?.length === 0} />
+          <ActionsUsage refreshKey={report?.generatedAt ?? refreshKey} />
+        </>}
       </div>
     </div>
   );

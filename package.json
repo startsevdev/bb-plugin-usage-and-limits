@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-where-the-limit-goes",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "type": "module",
   "engines": {
     "bb": ">=0.45",
@@ -8,7 +8,7 @@
   },
   "bb": {
     "name": "Usage & Limits",
-    "description": "Shows connected provider quotas, Codex manual resets, thread usage and GitHub Actions compute.",
+    "description": "Shows connected Codex, Claude Code, OpenCode Go, OpenRouter and Antigravity usage and limits.",
     "branding": {
       "icon": "./icons/gauge.svg",
       "experimental_icons": {
@@ -54,5 +54,18 @@
     "typecheck": "tsc --noEmit",
     "build": "bb plugin build",
     "test": "node --experimental-strip-types --test tests/*.test.ts"
+  },
+  "keywords": [
+    "bb-plugin",
+    "codex",
+    "claude-code",
+    "opencode-go",
+    "openrouter",
+    "antigravity",
+    "limits",
+    "reset-times"
+  ],
+  "bbMarketplace": {
+    "category": "token-usage-and-limits"
   }
 }
