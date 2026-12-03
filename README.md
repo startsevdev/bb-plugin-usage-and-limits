@@ -7,10 +7,14 @@ Before starting a long run, open **Usage** in the BB sidebar. See how much quota
 ## Install
 
 ```sh
-bb plugin install git:https://github.com/startsevdev/bb-plugin-usage-and-limits.git@v0.1.4
+bb plugin install git:https://github.com/startsevdev/bb-plugin-usage-and-limits.git@v0.1.5
 ```
 
-Open **Usage & Limits** at the bottom of the sidebar. One connected provider opens directly. When both Codex and Claude Code report usage to BB, the selector beside **Usage** and **Threads** switches between them.
+Open **Usage & Limits** at the bottom of the sidebar. When Codex and Claude Code both report usage to BB, use the selector beside **Usage** and **Threads** to switch between them. The **Usage** tab also shows these cards when the corresponding provider reports usage:
+
+- **OpenCode Go** shows the five-hour, weekly and monthly quotas. If BB does not supply Go quota, set **OpenCode Go API key** in the plugin settings or set `OPENCODE_GO_API_KEY` on the BB server.
+- **OpenRouter** shows spending and any budget on the connected API key. If BB does not supply usage, set **OpenRouter API key** in the plugin settings or set `OPENROUTER_API_KEY` on the BB server.
+- **Antigravity** shows quota windows from a connected Antigravity provider in BB, such as Antigravity CLI or Antigravity Plus. The provider must report usage to BB.
 
 ![Switch between connected providers](assets/providers.png)
 
@@ -18,7 +22,7 @@ Open **Usage & Limits** at the bottom of the sidebar. One connected provider ope
 
 | In the Usage tab | What it tells you |
 | --- | --- |
-| Remaining bar | The percentage of your provider allowance still available. Each reported five-hour or weekly window has its own row. |
+| Remaining bar | The percentage of your provider allowance still available. Each reported quota window has its own row. |
 | Pace marker | How much of the window is left in time. When the fill extends past the marker, more quota remains than time. |
 | Forecast | Whether your recent pace will carry you to the reset. A weekly estimate needs enough observed history. |
 | Manual resets available | The number of banked resets reported by Codex for the matching account. A missing balance reads **Unavailable**. |
@@ -41,7 +45,7 @@ Pick **5h** or **7d**. The list ranks threads by their share of observed tokens 
 
 ## Where the numbers come from
 
-- **Quota** comes from BB’s provider usage API. The plug-in reads the Codex manual reset balance through the local Codex app server. Claude Code’s connector supplies quota windows but does not expose a manual reset count.
+- **Quota** comes from BB’s provider integrations or the official Go and OpenRouter APIs using the supplied keys. The plug-in reads the Codex manual reset balance through the local Codex app server. Claude Code’s connector supplies quota windows but does not expose a manual reset count.
 - **Thread shares** come from local Codex session logs and Claude Code project logs, including input, output and cache tokens. Activity on other machines and ChatGPT web conversations can fall outside that view.
 - **Freshness** is checked on a five-minute cache. After an unsuccessful quota check, the card can show the last confirmed percentage with its observation time.
 
