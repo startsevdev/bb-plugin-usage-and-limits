@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
-import { createQuotaReader, parseGoUsage, parseOpenRouterUsage, readAntigravity } from "../lib/additional-usage.ts";
+import { createQuotaReader, parseGoUsage, parseLocalGoUsage, parseOpenRouterUsage, readAntigravity } from "../lib/additional-usage.ts";
 
 const windows = [{ label: "Weekly", usedPercent: 10, resetsAt: null }];
 const goUsage = { usage: {
@@ -55,4 +55,18 @@ test("Antigravity keeps only authenticated sources and avoids repeating native q
   });
   assert.deepEqual(cards.map(card => card.id), ["antigravity-cli", "antigravity-plus/connected"]);
   assert.equal(calls.includes("unrelated"), false);
+});
+
+
+test("uses the existing OpenCode account to read Go quota and hides workspaces without Go", () => {
+  const reset = Date.parse("2026-12-07T00:00:00Z");
+  const result = parseLocalGoUsage({ data: { workspace: { id: "fixture" }, go: {
+    rolling: { percent: 100, limited: true, resetsAt: reset },
+    weekly: { percent: 40, limited: false, resetsAt: reset },
+    monthly: { percent: 20, limited: false, resetsAt: reset },
+  } } });
+  assert.deepEqual(result?.windows.map(w => w.usedPercent), [100, 40, 20]);
+  assert.equal(result?.windows[0]?.resetsAt, "2026-12-07T00:00:00.000Z");
+  assert.equal(parseLocalGoUsage({ data: null }), null);
+  assert.equal(parseLocalGoUsage({ data: { workspace: { id: "pay-as-you-go" } } }), null);
 });

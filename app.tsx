@@ -255,7 +255,22 @@ function AdditionalUsage({ refreshKey, primary, showEmpty }: {
           </div>
         );
       })}
-      {card.windows.length === 0 && card.id !== "openrouter" && (
+      {card.modelLimits !== undefined && (card.modelLimits.length === 0 ? (
+        <p className="text-2xs text-subtle-foreground">No model limits returned</p>
+      ) : (
+        <details className="text-2xs">
+          <summary className="cursor-pointer text-sidebar-foreground">{card.modelLimits.length} models</summary>
+          <ul className="mt-1 space-y-1">
+            {card.modelLimits.map(model => (
+              <li key={model.id}>
+                <div className="break-words text-sidebar-foreground">{model.model}</div>
+                <div className="text-subtle-foreground">{model.limits.join(" · ")}</div>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
+      {card.modelLimits === undefined && card.windows.length === 0 && card.id !== "openrouter" && (
         <p className="text-2xs text-subtle-foreground">Quota windows unavailable</p>
       )}
     </section>

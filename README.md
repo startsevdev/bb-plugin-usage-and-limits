@@ -7,13 +7,14 @@ Before starting a long run, open **Usage** in the BB sidebar. See how much quota
 ## Install
 
 ```sh
-bb plugin install git:https://github.com/startsevdev/bb-plugin-usage-and-limits.git@v0.1.5
+bb plugin install git:https://github.com/startsevdev/bb-plugin-usage-and-limits.git@v0.1.6
 ```
 
 Open **Usage & Limits** at the bottom of the sidebar. When Codex and Claude Code both report usage to BB, use the selector beside **Usage** and **Threads** to switch between them. The **Usage** tab also shows these cards when the corresponding provider reports usage:
 
-- **OpenCode Go** shows the five-hour, weekly and monthly quotas. If BB does not supply Go quota, set **OpenCode Go API key** in the plugin settings or set `OPENCODE_GO_API_KEY` on the BB server.
+- **OpenCode Go** shows the five-hour, weekly and monthly quotas. Usage reads quota through the existing OpenCode CLI sign-in on the BB server. If you use Go through an API key, you can also set **OpenCode Go API key** in the plugin settings or set `OPENCODE_GO_API_KEY` on the BB server.
 - **OpenRouter** shows spending and any budget on the connected API key. If BB does not supply usage, set **OpenRouter API key** in the plugin settings or set `OPENROUTER_API_KEY` on the BB server.
+- **OpenAI API** shows configured per-model limits for a project, including requests and tokens per minute. In the plugin settings, set **OpenAI Admin API key** and **OpenAI API project ID**. The card shows configured caps. Live remaining capacity is available in the headers of model requests.
 - **Antigravity** shows quota windows from a connected Antigravity provider in BB, such as Antigravity CLI or Antigravity Plus. The provider must report usage to BB.
 
 ![Switch between connected providers](assets/providers.png)
@@ -45,7 +46,7 @@ Pick **5h** or **7d**. The list ranks threads by their share of observed tokens 
 
 ## Where the numbers come from
 
-- **Quota** comes from BB’s provider integrations or the official Go and OpenRouter APIs using the supplied keys. The plug-in reads the Codex manual reset balance through the local Codex app server. Claude Code’s connector supplies quota windows but does not expose a manual reset count.
+- **Quota** comes from BB’s provider integrations or the official Go, OpenRouter and OpenAI APIs using the supplied keys. The plug-in reads the Codex manual reset balance through the local Codex app server. Claude Code’s connector supplies quota windows but does not expose a manual reset count.
 - **Thread shares** come from local Codex session logs and Claude Code project logs, including input, output and cache tokens. Activity on other machines and ChatGPT web conversations can fall outside that view.
 - **Freshness** is checked on a five-minute cache. After an unsuccessful quota check, the card can show the last confirmed percentage with its observation time.
 

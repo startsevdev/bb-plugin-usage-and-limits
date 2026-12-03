@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-where-the-limit-goes",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "type": "module",
   "engines": {
     "bb": ">=0.45",
@@ -8,7 +8,7 @@
   },
   "bb": {
     "name": "Usage & Limits",
-    "description": "Shows connected Codex, Claude Code, OpenCode Go, OpenRouter and Antigravity usage and limits.",
+    "description": "Shows connected Codex, Claude Code, OpenCode Go, OpenRouter and Antigravity quota, plus OpenAI API project limits.",
     "branding": {
       "icon": "./icons/gauge.svg",
       "experimental_icons": {
@@ -61,6 +61,7 @@
     "claude-code",
     "opencode-go",
     "openrouter",
+    "openai-api",
     "antigravity",
     "limits",
     "reset-times"
