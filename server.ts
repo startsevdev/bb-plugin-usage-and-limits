@@ -10,7 +10,7 @@ import { actionsReportSchema, createActionsReader } from "./lib/github-actions";
 import { humanizeCron, modelLabel, count } from "./lib/format";
 import { forecastLimit, WINDOW_MS, PACE, type Snapshot } from "./lib/forecast";
 
-import { createQuotaReader, parseGoUsage, parseOpenRouterUsage, quotaCardSchema, readAntigravity } from "./lib/additional-usage";
+import { createCachedQuotaReader, createLocalGoReader, createQuotaReader, parseGoUsage, parseOpenRouterUsage, quotaCardSchema, readAntigravity, readOpenAiRateLimits } from "./lib/additional-usage";
 import { connectedProviders } from "./lib/connected";
 import { readManualResets } from "./lib/manual-resets";
 
@@ -448,15 +448,25 @@ export default async function plugin(bb: BbPluginApi) {
   const settings = bb.settings.define({
     openCodeGoApiKey: {
       type: "string", secret: true, label: "OpenCode Go API key",
-      description: "Optional. Read your Go subscription quota from OpenCode.",
+      description: "Optional fallback when the local OpenCode sign-in cannot provide Go quota.",
+    },
+    openAiAdminApiKey: {
+      type: "string", secret: true, label: "OpenAI Admin API key",
+      description: "Optional. Read the configured rate limits for an OpenAI API project.",
+    },
+    openAiProjectId: {
+      type: "string", label: "OpenAI API project ID",
+      description: "The proj_ ID for the project whose rate limits you want to see.",
     },
     openRouterApiKey: {
       type: "string", secret: true, label: "OpenRouter API key",
       description: "Optional. Read spending and the budget of this OpenRouter key.",
     },
   });
+  const readLocalGo = createLocalGoReader();
   const readGo = createQuotaReader("https://opencode.ai/inference/go/v1/usage", parseGoUsage);
   const readOpenRouter = createQuotaReader("https://openrouter.ai/api/v1/key", parseOpenRouterUsage);
+  const readOpenAi = createCachedQuotaReader(readOpenAiRateLimits, LIMITS_TTL);
   bb.rpc.register(rpcContract, {
     connected_providers: async () => connectedProviders(await bb.sdk.system.usageLimits()),
     additional_usage: async () => {
@@ -471,16 +481,17 @@ export default async function plugin(bb: BbPluginApi) {
       });
       const goAccount = native["opencode-go"];
       const routerAccount = native.openrouter;
-      const [antigravity, go, router] = await Promise.all([
+      const [antigravity, go, router, openAi] = await Promise.all([
         readAntigravity(bb, native),
         goAccount?.status === "ok"
           ? { id: "opencode-go", label: "OpenCode Go", detail: goAccount.planLabel, windows: goAccount.windows }
-          : readGo(credentials.openCodeGoApiKey?.trim() || process.env.OPENCODE_GO_API_KEY?.trim()),
+          : readLocalGo().then(card => card ?? readGo(credentials.openCodeGoApiKey?.trim() || process.env.OPENCODE_GO_API_KEY?.trim())),
         routerAccount?.status === "ok"
           ? { id: "openrouter", label: "OpenRouter", detail: routerAccount.planLabel, windows: routerAccount.windows }
           : readOpenRouter(credentials.openRouterApiKey?.trim() || process.env.OPENROUTER_API_KEY?.trim()),
+        readOpenAi(credentials.openAiAdminApiKey?.trim(), credentials.openAiProjectId?.trim()),
       ]);
-      return [...connected, go, router, ...antigravity].filter(card => card !== null);
+      return [...connected, go, router, openAi, ...antigravity].filter(card => card !== null);
     },
     github_actions: () => readActions(),
     limits_report: ({ window, provider }) => providers[provider].report(window),
